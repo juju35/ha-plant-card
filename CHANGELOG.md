@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.3 - 2026-12-08
+
+### Fixes
+
+- With a height set by the dashboard (rows of a Sections view), the card fills it and a plant's detail scrolls inside it instead of running over the next card; with no height set, the card still grows to the detail
+
 ## 1.0.2 - 2026-12-08
 
 ### Fixes
