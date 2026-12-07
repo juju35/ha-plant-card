@@ -13,6 +13,8 @@ export const shots = [
   ...pair({ file: "card", type: "plant-card", width: 460, config: plantsConfig }),
   // A tile tapped: the plant's detail in a popup at the top of the card (moisture gauge, pot temperature, last 24 h).
   ...pair({ file: "card-detail", type: "plant-card", width: 460, config: plantsConfig, clicks: ['[data-plant="sensor.calathea_moisture"]'] }),
+  // One plant: the card grows to the height of its detail, never cut off (#8).
+  ...pair({ file: "card-detail-one", type: "plant-card", width: 460, config: { title: "Plants", plants: [mini("calathea")] }, clicks: ['[data-plant="sensor.calathea_moisture"]'] }),
   // The outdoor plants only (the filter), a garden in the header.
   ...pair({ file: "card-outdoor", type: "plant-card", width: 460, config: plantsConfig, clicks: ['[data-filter="outdoor"]'] }, "light"),
   ...pair({ file: "card-room", type: "plant-card", width: 460, config: indoorConfig }),
