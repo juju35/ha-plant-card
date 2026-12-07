@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.2 - 2026-12-08
+
+### Fixes
+
+- A plant's detail taller than the tiles is no longer cut off: the card grows to show the whole detail (#8)
+
 ## 1.0.1 - 2026-11-27
 
 ### Fixes

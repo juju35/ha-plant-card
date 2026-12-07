@@ -134,6 +134,9 @@ test("the full card draws its tiles, its filter and its popup", () => {
   assert.match(html, /1 alert/);
   card._onClick({ composedPath: () => [{ dataset: { plant: "sensor.b_m" } }] });
   assert.match(card.shadowRoot.innerHTML, /class="popup"/);
+  // The popup stays in the card's flow (same grid cell as the tiles), so a long detail makes the card taller (#8).
+  assert.match(card.shadowRoot.innerHTML, /<div class="stack"><div class="main">[\s\S]*<\/div><div class="veil" data-close><\/div><div class="popup">/);
+  assert.doesNotMatch(card.shadowRoot.innerHTML, /\.popup \{[^}]*position: absolute/);
   card._onClick({ composedPath: () => [{ dataset: { close: "" } }] });
   assert.doesNotMatch(card.shadowRoot.innerHTML, /class="popup"/);
 });

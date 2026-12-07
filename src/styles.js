@@ -118,8 +118,12 @@ export const STYLE = `
   .empty { padding: 16px; color: var(--secondary-text-color); font-size: 13px; }
 
   /* Detail: the popup of the full card (at the top of the card) and the expanded mini card */
-  .veil { position: absolute; inset: 0; background: color-mix(in srgb, var(--card-background-color, #fff) 55%, transparent); z-index: 2; }
-  .popup { position: absolute; top: 0; left: 0; right: 0; z-index: 3; background: var(--card-background-color, #fff); border-radius: 12px;
+  /* The card's content and the popup share one grid cell, so the card grows to the taller of the two: a detail
+     longer than the tiles is never cut off at the bottom of the card. */
+  .stack { display: grid; }
+  .stack > * { grid-area: 1 / 1; min-width: 0; }
+  .veil { position: relative; background: color-mix(in srgb, var(--card-background-color, #fff) 55%, transparent); z-index: 2; }
+  .popup { position: relative; align-self: start; z-index: 3; background: var(--card-background-color, #fff); border-radius: 12px;
            box-shadow: 0 8px 28px rgba(0,0,0,.18); overflow: hidden; }
   .detail .hdr .big { position: absolute; left: 6px; bottom: 4px; width: 72px; height: 84px; }
   .detail .hdr .head { left: 84px; }
