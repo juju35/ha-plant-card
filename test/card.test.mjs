@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import * as csstree from "css-tree";
 import { load } from "./load.mjs";
 
 const api = load();
@@ -8,6 +9,21 @@ const plain = (v) => JSON.parse(JSON.stringify(v));
 const { PlantArt, STRINGS, guessType, resolvePlant, statusOf, plantConfigs, historyPoints, linePath, careKind } = api;
 
 const sensor = (state, device_class, unit) => ({ state: String(state), attributes: { device_class, unit_of_measurement: unit }, last_updated: "2026-06-12T15:00:00Z" });
+// The declarations of a rule of the card's style sheet, by its exact selector ({ property: value }).
+const ruleOf = (html, selector) => {
+  const css = (html.match(/<style>([\s\S]*?)<\/style>/) || [])[1] || "";
+  const out = {};
+  csstree.walk(csstree.parse(css), {
+    visit: "Rule",
+    enter(rule) {
+      if (csstree.generate(rule.prelude) !== selector) return;
+      rule.block.children.forEach((d) => {
+        out[d.property] = csstree.generate(d.value).trim();
+      });
+    },
+  });
+  return out;
+};
 const hassOf = (states = {}, extra = {}) => ({ states, entities: {}, devices: {}, language: "en", locale: { language: "en" }, themes: { darkMode: false }, ...extra });
 
 test("every plant draws, in every state, and every variety draws", () => {
@@ -134,9 +150,12 @@ test("the full card draws its tiles, its filter and its popup", () => {
   assert.match(html, /1 alert/);
   card._onClick({ composedPath: () => [{ dataset: { plant: "sensor.b_m" } }] });
   assert.match(card.shadowRoot.innerHTML, /class="popup"/);
-  // The popup stays in the card's flow (same grid cell as the tiles), so a long detail makes the card taller (#8).
-  assert.match(card.shadowRoot.innerHTML, /<div class="stack"><div class="main">[\s\S]*<\/div><div class="veil" data-close><\/div><div class="popup">/);
-  assert.doesNotMatch(card.shadowRoot.innerHTML, /\.popup \{[^}]*position: absolute/);
+  // The popup stays in the card's flow, in the same grid cell as the tiles, so a long detail makes the card taller (#8).
+  const open = card.shadowRoot.innerHTML;
+  assert.match(open, /<div class="stack"><div class="main">[\s\S]*<\/div><div class="veil" data-close><\/div><div class="popup">/);
+  assert.equal(ruleOf(open, ".stack").display, "grid");
+  assert.equal(ruleOf(open, ".stack>*")["grid-area"], "1/1");
+  for (const sel of [".popup", ".veil"]) assert.notEqual(ruleOf(open, sel).position, "absolute", sel);
   card._onClick({ composedPath: () => [{ dataset: { close: "" } }] });
   assert.doesNotMatch(card.shadowRoot.innerHTML, /class="popup"/);
 });
