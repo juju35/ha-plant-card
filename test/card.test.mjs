@@ -141,6 +141,17 @@ test("the full card draws its tiles, its filter and its popup", () => {
   assert.doesNotMatch(card.shadowRoot.innerHTML, /class="popup"/);
 });
 
+test("with a height set by the dashboard, the full card fills it and the detail scrolls inside it", () => {
+  const card = new api.PlantCard();
+  card.setConfig({ plants: [{ name: "A", plant_type: "monstera", moisture: "sensor.a_m" }] });
+  card.hass = hassOf({ "sensor.a_m": sensor(46, "moisture", "%") });
+  card._onClick({ composedPath: () => [{ dataset: { plant: "sensor.a_m" } }] });
+  const html = card.shadowRoot.innerHTML;
+  assert.match(html, /<ha-card class="full">/);
+  assert.match(html, /:host\(plant-card\) \{ display: block; height: 100%; \}/);
+  assert.match(html, /\.popup \{[^}]*max-height: 100%; overflow-y: auto;/);
+});
+
 test("the mini card expands into the detail and folds back when it leaves the page", () => {
   const card = new api.PlantMiniCard();
   card.setConfig({ name: "M", plant_type: "monstera", moisture: "sensor.m" });

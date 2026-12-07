@@ -418,7 +418,7 @@ export class PlantCard extends PlantBase {
     const popup = open ? `<div class="veil" data-close></div><div class="popup">${this._detail(open, btn)}</div>` : "";
     rcMorph(
       this.shadowRoot,
-      `${this._style()}<ha-card><div class="stack"><div class="main">${header}<div class="body">${filters}<div class="grid ${cols ? "" : "auto"}" ${cols ? `style="--pl-cols:${cols}"` : ""}>${tiles}</div></div></div>${popup}</div></ha-card>`,
+      `${this._style()}<ha-card class="full"><div class="stack"><div class="main">${header}<div class="body">${filters}<div class="grid ${cols ? "" : "auto"}" ${cols ? `style="--pl-cols:${cols}"` : ""}>${tiles}</div></div></div>${popup}</div></ha-card>`,
     );
   }
 }
