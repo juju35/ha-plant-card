@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.4 - 2026-12-10
+
+### Fixes
+
+- Status pill: placed by measurement like on the other ha-* cards — beside the title only when the whole title and the pill's whole label fit there, else on its own line under the subtitle, else its dot alone on the title row; nothing goes out of the illustrated header nor over its ground bar. It used to sit beside the title whatever its length (the title cut) and showed its dot alone below a fixed width of 340 px. Placed again on any change of the card's width, even by a fraction of a pixel, and once the fonts are loaded; a title or a label cut by less than a pixel is seen (their widths measured from their text).
+
 ## 1.0.3 - 2026-12-08
 
 ### Fixes

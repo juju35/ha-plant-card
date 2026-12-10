@@ -32,12 +32,10 @@ export const STYLE = `
   .hdr .win .moon { top: 8px; left: auto; right: 8px; margin: 0; z-index: 1; }
   .hdr.out .win { display: none; }
   .hdr .shelf { position: absolute; right: 8px; bottom: 6px; left: 180px; display: flex; justify-content: flex-end; align-items: flex-end; overflow: hidden; }
-  /* Narrow (6 of 12 columns on a phone): one plant on the shelf, no window, the pill reduced to its dot. */
+  /* Narrow (6 of 12 columns on a phone): one plant on the shelf, no window. */
   @container pl-card (max-width: 340px) {
     .hdr .win, .hdr .sun, .hdr .moon { display: none; }
     .hdr .shelf { left: auto; width: 60px; justify-content: flex-start; }
-    .pill .ink { display: none; }
-    .pill { padding: 4px 6px; }
   }
   .hdr .shelf .pa { width: 58px; height: 68px; flex: none; margin: 0 -5px; }
   .hdr .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 7px; background: #b9895a; }
@@ -58,7 +56,22 @@ export const STYLE = `
   .hdr.night { --pl-halo: rgba(0,0,0,.6); }
   .pill { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px;
           font-size: 11px; font-weight: 600; white-space: nowrap; background: color-mix(in srgb, var(--card-background-color, #fff) 88%, transparent); }
-  .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+  .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c); flex: none; }
+  /* The title row: the title, the pill at its right (its top level with the title block's, as before). Measured by
+     plPlacePill after each drawing: the pill stays beside the title only when the whole title and the pill's whole
+     label fit there (data-wrap: on its own line under the subtitle; data-dot: its dot alone on the title row). */
+  .trow { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+  .trow > .name { flex: 0 1 auto; min-width: 0; }
+  .trow > .pill { margin-top: -4px; }
+  .pill .ink { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  [data-wrap] .trow { display: contents; }
+  [data-wrap] .trow > .pill { order: 9; align-self: flex-start; max-width: 100%; box-sizing: border-box; margin: 3px 0 0; }
+  [data-dot] .pill .ink { display: none; }
+  [data-dot] .pill { padding: 4px 6px; }
+  @container pl-card (max-width: 200px) {
+    .pill .ink { display: none; }
+    .pill { padding: 4px 6px; }
+  }
   .rbtn { position: absolute; top: 8px; right: 10px; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--divider-color, rgba(127,127,127,.3));
           background: color-mix(in srgb, var(--card-background-color, #fff) 70%, transparent); color: var(--secondary-text-color);
           display: grid; place-items: center; cursor: pointer; padding: 0; }

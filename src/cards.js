@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // Cards
 // ---------------------------------------------------------------------------
-import { ICONS } from "./core.js";
+import { ICONS, plPlacePill } from "./core.js";
 import { clamp, esc, fmtNum, intlLocale, lang, svgIcon, t, toNum } from "./helpers.js";
 import { PlantArt } from "./plants.js";
 import { STATUS, devicesIndex, plantConfigs, resolvePlant, statusOf } from "./care.js";
@@ -116,12 +116,35 @@ export class PlantBase extends HTMLElement {
 
   connectedCallback() {
     if (this._hass) this._render();
+    if (typeof ResizeObserver !== "function") return;
+    this._resize ??= new ResizeObserver((entries) => {
+      // The exact width: a CSS breakpoint crossed by a fraction of a pixel changes the header too.
+      const w = entries[entries.length - 1].contentRect.width;
+      if (w === this._fitWidth) return;
+      this._fitWidth = w;
+      cancelAnimationFrame(this._fitFrame);
+      this._fitFrame = requestAnimationFrame(() => this._fitPill());
+    });
+    this._resize.observe(this);
+    // The web font, once loaded, changes the width of the title and of the pill's label.
+    document.fonts?.ready?.then(() => this.isConnected && this._fitPill());
   }
 
   // A card that leaves the page (another view, a conditional card hidden) closes its popup and folds back.
   disconnectedCallback() {
     this._outside.off();
     this._close(false);
+    this._resize?.disconnect();
+    this._fitWidth = undefined;
+    if (this._fitFrame) cancelAnimationFrame(this._fitFrame);
+  }
+
+  // The status pill of every header placed by measure (plPlacePill), after each drawing and on each change of width.
+  _fitPill() {
+    for (const row of this.shadowRoot?.querySelectorAll?.(".hdr .trow") || []) {
+      const head = row.closest(".hdr");
+      plPlacePill(head, row, head.querySelector(":scope > .ground"));
+    }
   }
 
   _t(key, vars) {
@@ -195,9 +218,9 @@ export class PlantBase extends HTMLElement {
       ${out ? (night ? '<div class="moon"></div>' : '<div class="sun"></div>') : `<div class="win">${night ? '<div class="moon"></div>' : ""}</div>${night && (big || btn) ? '<div class="moon"></div>' : ""}`}
       ${shelf ? `<div class="shelf">${shelf}</div>` : ""}${big}
       <div class="ground"></div>
-      <div class="head">${big ? "" : `<div class="badge-icon ${cls}">${svgIcon(ICONS.sprout)}</div>`}<div class="titles"><div class="name">${esc(title)}</div>${sub ? `<div class="sub">${esc(sub)}</div>` : ""}${extra}</div>${
+      <div class="head">${big ? "" : `<div class="badge-icon ${cls}">${svgIcon(ICONS.sprout)}</div>`}<div class="titles"><div class="trow"><div class="name">${esc(title)}</div>${
         pill ? `<div class="pill ${cls}" title="${esc(pill)}"><span class="dot ${blink ? "blink" : ""}"></span><span class="ink">${esc(pill)}</span></div>` : ""
-      }</div>
+      }</div>${sub ? `<div class="sub">${esc(sub)}</div>` : ""}${extra}</div></div>
       ${btn}
     </div>`;
   }
@@ -420,6 +443,7 @@ export class PlantCard extends PlantBase {
       this.shadowRoot,
       `${this._style()}<ha-card class="full"><div class="stack"><div class="main">${header}<div class="body">${filters}<div class="grid ${cols ? "" : "auto"}" ${cols ? `style="--pl-cols:${cols}"` : ""}>${tiles}</div></div></div>${popup}</div></ha-card>`,
     );
+    this._fitPill();
   }
 }
 
@@ -503,5 +527,6 @@ export class PlantMiniCard extends PlantBase {
       })}</div>`;
     }
     rcMorph(this.shadowRoot, `${this._style()}<ha-card class="${s.cls}">${html}</ha-card>`);
+    this._fitPill();
   }
 }
