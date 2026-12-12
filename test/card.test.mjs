@@ -204,3 +204,44 @@ test("two plants on one sensor get a tile each", () => {
   const ids = [...card.shadowRoot.innerHTML.matchAll(/data-plant="([^"]+)"/g)].map((m) => m[1]);
   assert.equal(new Set(ids).size, 2);
 });
+
+test("charter: no filled button, outlined filters, tiles with a 10 px radius", () => {
+  const card = new api.PlantCard();
+  card.setConfig({ plants: [{ name: "A", plant_type: "monstera", moisture: "sensor.a_m" }, { name: "B", plant_type: "olivier", location: "outdoor" }] });
+  card.hass = hassOf({ "sensor.a_m": sensor(46, "moisture", "%") });
+  const html = card.shadowRoot.innerHTML;
+  const filter = ruleOf(html, ".filter");
+  assert.equal(filter.background, "transparent");
+  assert.match(filter.border, /^1px solid color-mix/);
+  assert.equal(filter["border-radius"], "18px");
+  assert.equal(filter["font-size"], "13px");
+  assert.equal(filter["font-weight"], "500");
+  const on = ruleOf(html, ".filter.on");
+  assert.equal(on.background, undefined);
+  assert.match(on["border-color"], /60%/);
+  assert.equal(ruleOf(html, ".tile")["border-radius"], "10px");
+});
+
+test("visual editor: schema and labels set again once the language's translations are in", () => {
+  // Until its file has loaded, a language reads the English texts (scripts/i18n-split.mjs).
+  const fr = { ...STRINGS.fr };
+  for (const k of Object.keys(fr)) STRINGS.fr[k] = STRINGS.en[k];
+  try {
+    const ed = new api.PlantCardEditor();
+    const config = { type: "custom:plant-card", language: "fr" };
+    ed.setConfig(config);
+    ed.hass = hassOf({});
+    const form = ed._form;
+    const [schema, label] = [form.schema, form.computeLabel];
+    assert.equal(label({ name: "entity" }), STRINGS.en.entity);
+    Object.assign(STRINGS.fr, fr);
+    // The redraw the translations loader asks for once the file is in.
+    ed.setConfig(config);
+    assert.notEqual(form.schema, schema);
+    assert.notEqual(form.computeLabel, label);
+    assert.ok(JSON.stringify(form.schema).includes(JSON.stringify(fr.lang_auto)));
+    assert.equal(form.computeLabel({ name: "entity" }), fr.entity);
+  } finally {
+    Object.assign(STRINGS.fr, fr);
+  }
+});

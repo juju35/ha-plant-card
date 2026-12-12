@@ -109,10 +109,11 @@ export const STYLE = `
   /* Full card: filters and tiles */
   .body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 12px; }
   .filters { display: flex; flex-wrap: wrap; gap: 6px; }
-  .filter { font: inherit; font-size: 12px; font-weight: 500; padding: 6px 12px; border-radius: 999px; cursor: pointer;
-            border: 1px solid var(--divider-color, rgba(127,127,127,.3)); background: transparent; color: var(--secondary-text-color); }
-  .filter.on { border-color: var(--pl-accent); background: color-mix(in srgb, var(--pl-accent) 12%, transparent);
-               color: color-mix(in srgb, var(--pl-accent) 60%, var(--primary-text-color)); font-weight: 600; }
+  /* Filter buttons (ha-* charter): an outline on a see-through face, the active one with an accent outline, no fill. */
+  .filter { font: inherit; font-size: 13px; font-weight: 500; line-height: 16px; padding: 5px 12px; border-radius: 18px; cursor: pointer; box-sizing: border-box;
+            border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); background: transparent; color: var(--primary-text-color); }
+  .filter:hover { background: color-mix(in srgb, var(--pl-accent) 8%, transparent); border-color: color-mix(in srgb, var(--pl-accent) 40%, transparent); }
+  .filter.on { border-color: color-mix(in srgb, var(--pl-accent) 60%, transparent); color: color-mix(in srgb, var(--pl-accent) 40%, var(--primary-text-color, #212121)); }
   .grid { display: grid; grid-template-columns: repeat(var(--pl-cols, 2), minmax(0, 1fr)); gap: 8px; }
   @container pl-card (max-width: 340px) { .grid.auto { --pl-cols: 1; } }
   @container pl-card (min-width: 620px) { .grid.auto { --pl-cols: 3; } }
