@@ -39,8 +39,6 @@ export class PlantEditorBase extends HTMLElement {
     if (!this._hass || !this._config) return;
     if (!this._form) {
       this._form = document.createElement("ha-form");
-      this._form.computeLabel = (s) => this._tr(s.name);
-      this._form.computeHelper = (s) => (["entity", "device", "plants_info"].includes(s.name) ? this._tr(`${s.name}_helper`) : undefined);
       this._form.addEventListener("value-changed", (ev) => {
         ev.stopPropagation();
         const config = { ...ev.detail.value };
@@ -62,10 +60,15 @@ export class PlantEditorBase extends HTMLElement {
       this._dataFor = this._config;
       this._form.data = { illustration_theme: "auto", ...this.constructor.defaults(), ...this._config };
     }
-    const key = `${lang(this._hass, this._config)}|${this._config.plant_type || ""}`;
+    // The schema carries translated labels: it is set again when they change too, e.g. once the language's translations
+    // have loaded after a first render in English, with new label functions so that the field names follow.
+    const schema = this._schema();
+    const key = JSON.stringify([lang(this._hass, this._config), this._config.plant_type || "", schema, this._tr("entity")]);
     if (this._schemaKey !== key) {
       this._schemaKey = key;
-      this._form.schema = this._schema();
+      this._form.computeLabel = (s) => this._tr(s.name);
+      this._form.computeHelper = (s) => (["entity", "device", "plants_info"].includes(s.name) ? this._tr(`${s.name}_helper`) : undefined);
+      this._form.schema = schema;
     }
   }
 }
