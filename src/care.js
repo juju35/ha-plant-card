@@ -58,9 +58,11 @@ const devClass = (hass, id) => hass?.states?.[id]?.attributes?.device_class;
 const pick = (list, test) => list.find(test)?.entity_id;
 
 // A light level sensor that is no illuminance one: an enum of levels (ZHA's `light_level` of the Tuya soil sensors:
-// Lowest, Low, Normal, High, Highest).
+// Lowest, Low, Normal, High, Highest). Its translation key, else a light level name — never a bare "light" (a
+// backlight's mode, a light's effect).
 const isLightLevel = (hass, e) =>
-  Array.isArray(hass?.states?.[e.entity_id]?.attributes?.options) && (e.translation_key === "light_level" || /light_level|light|sunlight|sonnenlicht|lumiere|luminosite/.test(e.entity_id));
+  Array.isArray(hass?.states?.[e.entity_id]?.attributes?.options) &&
+  (e.translation_key === "light_level" || /light_level|light_intensity|sunlight|sonnenlicht|luminosite|lichtstarke|lichtintensitat/.test(e.entity_id));
 
 // The sensors of a device: soil moisture, temperature, battery, light, and the Plant Monitor's threshold numbers.
 export const deviceRoles = (hass, deviceId) => {
