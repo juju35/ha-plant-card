@@ -245,3 +245,66 @@ test("visual editor: schema and labels set again once the language's translation
     Object.assign(STRINGS.fr, fr);
   }
 });
+
+test("the light (#14): an illuminance or a ZHA light level sensor of the device, too dark in daylight only", () => {
+  const level = (state) => ({ state, attributes: { options: ["Lowest", "Low", "Normal", "High", "Highest"] }, last_updated: "2026-06-12T15:00:00Z" });
+  const sun = (elevation) => ({ state: elevation > 0 ? "above_horizon" : "below_horizon", attributes: { elevation } });
+  const states = {
+    "sensor.pachira_moisture": sensor(46, "moisture", "%"),
+    "sensor.pachira_temperature": sensor(21, "temperature", "°C"),
+    "sensor.wohnzimmer_pflanze_1_sonnenlicht": level("Normal"),
+    "sun.sun": sun(40),
+  };
+  const entities = Object.fromEntries(Object.keys(states).map((id) => [id, { entity_id: id, device_id: id === "sun.sun" ? null : "dev1" }]));
+  entities["sensor.wohnzimmer_pflanze_1_sonnenlicht"].translation_key = "light_level";
+  const hass = hassOf(states, { entities });
+  const p = resolvePlant(hass, { device: "dev1", plant_type: "pachira" });
+  assert.equal(p.lightId, "sensor.wohnzimmer_pflanze_1_sonnenlicht");
+  assert.deepEqual(plain(p.light), { level: 3, of: 5, state: "Normal" });
+  assert.equal(p.ranges.light, null, "no ideal range by default: no Too dark");
+  assert.equal(statusOf(p), "ok");
+  // A minimum level: too dark under it in daylight, not at night.
+  states["sensor.wohnzimmer_pflanze_1_sonnenlicht"] = level("Lowest");
+  assert.equal(statusOf(resolvePlant(hass, { device: "dev1", plant_type: "pachira", min_light: "Normal" })), "dark");
+  assert.equal(statusOf(resolvePlant(hass, { device: "dev1", plant_type: "pachira", min_light: 2 })), "dark");
+  states["sun.sun"] = sun(5);
+  assert.equal(statusOf(resolvePlant(hass, { device: "dev1", plant_type: "pachira", min_light: "Normal" })), "ok");
+  // An illuminance sensor (lux), and the Plant Monitor's illuminance numbers as its range.
+  const lux = {
+    "sensor.ficus_moisture": sensor(46, "moisture", "%"),
+    "sensor.ficus_illuminance": sensor(180, "illuminance", "lx"),
+    "number.ficus_min_illuminance": { state: "1500", attributes: {} },
+    "number.ficus_max_illuminance": { state: "10000", attributes: {} },
+    "sun.sun": sun(30),
+  };
+  const luxEntities = Object.fromEntries(Object.keys(lux).map((id) => [id, { entity_id: id, device_id: "dev2" }]));
+  const q = resolvePlant(hassOf(lux, { entities: luxEntities }), { device: "dev2" });
+  assert.deepEqual(plain(q.light), { lux: 180 });
+  assert.deepEqual(plain(q.ranges.light), [1500, 10000]);
+  assert.equal(statusOf(q), "dark");
+});
+
+test("the light is shown on the tile, in the mini card and in the detail", () => {
+  const states = {
+    "sensor.m": sensor(46, "moisture", "%"),
+    "sensor.l": sensor(12400, "illuminance", "lx"),
+    "sun.sun": { state: "above_horizon", attributes: { elevation: 40 } },
+  };
+  const card = new api.PlantMiniCard();
+  card.setConfig({ name: "M", plant_type: "monstera", moisture: "sensor.m", light: "sensor.l", min_light: 1500 });
+  card.hass = hassOf(states);
+  assert.match(card.shadowRoot.innerHTML, /l-ico[\s\S]*12 klx/);
+  card._onClick({ composedPath: () => [{ dataset: { zoom: "" } }] });
+  const detail = card.shadowRoot.innerHTML;
+  assert.match(detail, /class="stat light ok"/);
+  assert.match(detail, /at least 1\.5 klx/);
+  const full = new api.PlantCard();
+  full.setConfig({ plants: [{ name: "A", plant_type: "monstera", moisture: "sensor.m", light: "sensor.l", min_light: 20000 }] });
+  full.hass = hassOf(states);
+  assert.match(full.shadowRoot.innerHTML, /Too dark/);
+  // No light sensor: no light anywhere.
+  const none = new api.PlantMiniCard();
+  none.setConfig({ name: "M", plant_type: "monstera", moisture: "sensor.m" });
+  none.hass = hassOf(states);
+  assert.doesNotMatch(none.shadowRoot.innerHTML, /class="icon l-ico"/);
+});

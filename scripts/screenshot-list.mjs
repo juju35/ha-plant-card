@@ -22,6 +22,8 @@ export const shots = [
   ...pair({ file: "mini-card", type: "plant-mini-card", width: 380, config: mini("monstera") }),
   ...pair({ file: "mini-card-dry", type: "plant-mini-card", width: 380, config: mini("calathea") }),
   ...pair({ file: "mini-card-cold", type: "plant-mini-card", width: 380, config: mini("olive") }, "light"),
+  // A ZHA light level sensor under its minimum in daylight: too dark (#14).
+  ...pair({ file: "mini-card-shade", type: "plant-mini-card", width: 380, config: mini("pilea") }),
   ...pair({ file: "mini-card-zoom", type: "plant-mini-card", width: 460, config: mini("monstera"), clicks: ["[data-zoom]"] }),
   // Narrow: the full card at 6 of 12 columns of a phone's Sections view (one column of tiles).
   ...pair({ file: "card-narrow", type: "plant-card", width: 238, config: indoorConfig }),

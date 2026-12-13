@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0 - 2026-12-13
+
+### Features
+- **Light** (#14): a `light` option per plant, found on the device by itself — an `illuminance` sensor (lux) or an enum sensor of levels such as ZHA's `light_level` of the Tuya SG502Z (Lowest … Highest). Shown next to the temperature and the moisture on the tile and the mini card (lux, klx from 1 000 lx, or the level's translated state), as a tile of its own in the detail (on a log scale, with its ideal range) and as a dotted yellow line in the last 24 hours.
+- **Too dark**: `min_light` / `max_light` (lux, or a level or a state of a level sensor; the Plant Monitor's illuminance numbers when found). Below the minimum while the sun is at least 15° high, the plant is *Too dark* (amber). No default range, as the light varies through the day. Both options in the visual editor's ranges (lux).
+
 ## 1.0.5 - 2026-12-10
 
 ### Fixes

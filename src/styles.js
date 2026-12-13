@@ -96,10 +96,10 @@ export const STYLE = `
   .pill .dot.blink { animation: pl-blink 1.6s ease-in-out infinite; }
 
   /* Values */
-  .metrics { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 600; }
+  .metrics { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: 12px; font-weight: 600; }
   .metrics span { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
   .metrics .icon { width: 14px; height: 14px; }
-  .t-ico { fill: var(--secondary-text-color); } .h-ico { fill: #3b82f6; }
+  .t-ico { fill: var(--secondary-text-color); } .h-ico { fill: #3b82f6; } .l-ico { fill: #e0a800; }
   .metrics .alert .icon { fill: var(--c); }
   .bar { display: block; position: relative; height: 5px; border-radius: 3px; background: var(--pl-track); margin-top: 4px; }
   .bar .band { display: block; position: absolute; top: 0; bottom: 0; border-radius: 3px; background: color-mix(in srgb, var(--pl-ok) 38%, transparent); }
@@ -163,11 +163,13 @@ export const STYLE = `
   .gauge .g-sub { fill: var(--secondary-text-color); }
   .chart { padding: 10px; border-radius: 10px; background: var(--pl-tile); }
   .chart .lg { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; font-weight: 600; color: var(--secondary-text-color); margin-bottom: 4px; }
-  .chart .lg .m { color: var(--pl-wet); } .chart .lg .tp { color: var(--pl-warn); }
+  .chart .lg .m { color: var(--pl-wet); } .chart .lg .tp { color: var(--pl-warn); } .chart .lg .li { color: color-mix(in srgb, #e0a800 75%, var(--primary-text-color)); }
   .chart svg { width: 100%; height: 70px; display: block; }
   .chart .c-band { fill: color-mix(in srgb, var(--pl-ok) 14%, transparent); }
   .chart .c-m { fill: none; stroke: var(--pl-wet); stroke-width: 2; vector-effect: non-scaling-stroke; }
   .chart .c-t { fill: none; stroke: var(--pl-warn); stroke-width: 2; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+  .chart .c-l { fill: none; stroke: #e0a800; stroke-width: 2; stroke-dasharray: 1 4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .stat.light { grid-column: 1 / -1; }
   .chart .ax { display: flex; justify-content: space-between; font-size: 10px; color: var(--secondary-text-color); }
   .chart .none { font-size: 12px; color: var(--secondary-text-color); padding: 18px 0; text-align: center; }
   .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
