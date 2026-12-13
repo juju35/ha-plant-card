@@ -192,7 +192,7 @@ Plant options (an item of `plants`, or the mini card itself):
 | `light` | found on the device | Light sensor: an `illuminance` sensor (lx), or an enum sensor of levels (ZHA's `light_level`: Lowest … Highest), shown as its translated state |
 | `min_moisture`, `max_moisture` | by kind of plant | Ideal soil moisture (%): a number or an entity id (number, input_number, sensor) |
 | `min_temperature`, `max_temperature` | by kind of plant | Ideal pot temperature (°C): a number or an entity id |
-| `min_light`, `max_light` | the Plant Monitor's illuminance numbers, else none | Ideal light: lux (a number or an entity id), or for a level sensor a level (`3`) or one of its states (`Normal`). With a minimum, the plant is **Too dark** below it in daylight (sun at least 15° high); no default, as the light varies through the day |
+| `min_light`, `max_light` | the Plant Monitor's illuminance numbers, else none | Ideal light: lux (a number or an entity id), or for a level sensor a level (`3`) or one of its states (`Normal`). With a minimum, the plant is **Too dark** below it in daylight (sun at least 15° high, from Home Assistant's `sun.sun`: without the Sun integration, never too dark); no default, as the light varies through the day |
 | `pot` | the plant type's | The pot: `ceramic`, `white`, `concrete`, `terracotta`, `sage`, `bowl`, `planter` or `tray` |
 
 ### Default ideal ranges

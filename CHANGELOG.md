@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1 - 2026-12-13
+
+### Fixes
+- **Light**: an enum sensor of the device whose name only contains "light" (a backlight's mode, say) is no longer taken for the light level sensor; a level sensor is recognised by its `light_level` translation key or a light level name (`light_level`, `sunlight`, `sonnenlicht`…). The README now says that *Too dark* needs Home Assistant's Sun integration.
+
 ## 1.1.0 - 2026-12-13
 
 ### Features

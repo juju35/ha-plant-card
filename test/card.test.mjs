@@ -308,3 +308,12 @@ test("the light is shown on the tile, in the mini card and in the detail", () =>
   none.hass = hassOf(states);
   assert.doesNotMatch(none.shadowRoot.innerHTML, /class="icon l-ico"/);
 });
+
+test("a device's enum sensor named only 'light' (a backlight's mode) is not taken for the light level", () => {
+  const states = {
+    "sensor.pot_moisture": sensor(46, "moisture", "%"),
+    "sensor.pot_backlight": { state: "auto", attributes: { options: ["off", "auto", "on"] }, last_updated: "2026-06-12T15:00:00Z" },
+  };
+  const entities = Object.fromEntries(Object.keys(states).map((id) => [id, { entity_id: id, device_id: "dev3" }]));
+  assert.equal(resolvePlant(hassOf(states, { entities }), { device: "dev3" }).lightId, null);
+});
