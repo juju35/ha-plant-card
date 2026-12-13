@@ -4,7 +4,7 @@
 import { ICONS, plPlacePill } from "./core.js";
 import { clamp, esc, fmtNum, intlLocale, lang, svgIcon, t, toNum } from "./helpers.js";
 import { PlantArt } from "./plants.js";
-import { DAYLIGHT_ELEVATION, STATUS, devicesIndex, plantConfigs, resolvePlant, statusOf } from "./care.js";
+import { DAYLIGHT_ELEVATION, STATUS, devicesIndex, plantConfigs, resolvePlant, sourceDevices, statusOf } from "./care.js";
 import { STYLE } from "./styles.js";
 import { rcMorph } from "./in-place-redraw.js";
 
@@ -180,6 +180,8 @@ export class PlantBase extends HTMLElement {
     const st = this._hass.states || {};
     const index = devicesIndex(this._hass);
     for (const id of ids.filter((i) => i.startsWith("dev:"))) for (const e of index.get(id.slice(4)) || []) ids.push(e.entity_id);
+    // The source devices of Plant Monitor's sensors, where the light and the battery may be found.
+    for (const d of sourceDevices(this._hass, ids)) for (const e of index.get(d) || []) ids.push(e.entity_id);
     // The minute too: "Updated 4 min ago" moves on with the next update of the house.
     return JSON.stringify([this._night(), this._hass.states?.["sun.sun"]?.attributes?.elevation >= DAYLIGHT_ELEVATION, lang(this._hass, this._config), Math.floor(Date.now() / 60000), ids.map((i) => st[i]?.state + (st[i]?.attributes?.moisture ?? "") + (st[i]?.attributes?.temperature ?? ""))]);
   }

@@ -284,6 +284,73 @@ test("the light (#14): an illuminance or a ZHA light level sensor of the device,
   assert.equal(statusOf(q), "dark");
 });
 
+test("Plant Monitor (#17): the light and the battery found on the device of its sensors' source", () => {
+  const level = (state) => ({ state, attributes: { options: ["Lowest", "Low", "Normal", "High", "Highest"] }, last_updated: "2026-06-12T15:00:00Z" });
+  const linked = (state, device_class, unit, external_sensor) => ({ ...sensor(state, device_class, unit), attributes: { device_class, unit_of_measurement: unit, external_sensor } });
+  const states = () => ({
+    "plant.kastanie": { state: "ok", attributes: { friendly_name: "Kastanie" } },
+    "sensor.kastanie_soil_moisture": linked(46, "moisture", "%", "sensor.pflanze_1_bodenfeuchtigkeit"),
+    "sensor.kastanie_temperature": linked(21, "temperature", "°C", "sensor.pflanze_1_temperatur"),
+    "sensor.pflanze_1_bodenfeuchtigkeit": sensor(46, "moisture", "%"),
+    "sensor.pflanze_1_temperatur": sensor(21, "temperature", "°C"),
+    "sensor.pflanze_1_sonnenlicht": level("High"),
+    "sensor.pflanze_1_batterie": sensor(87, "battery", "%"),
+    "sensor.other_battery": sensor(12, "battery", "%"),
+    "sensor.other_illuminance": sensor(500, "illuminance", "lx"),
+  });
+  const entities = () => {
+    const dev = { "plant.kastanie": "plant", "sensor.kastanie_soil_moisture": "plant", "sensor.kastanie_temperature": "plant", "sensor.other_battery": "other", "sensor.other_illuminance": "other" };
+    const out = Object.fromEntries(Object.keys(states()).map((id) => [id, { entity_id: id, device_id: dev[id] || "zha" }]));
+    out["sensor.pflanze_1_sonnenlicht"].translation_key = "light_level";
+    return out;
+  };
+  const build = (s = states(), e = entities()) => hassOf(s, { entities: e });
+  const p = resolvePlant(build(), { entity: "plant.kastanie" });
+  assert.equal(p.moistureId, "sensor.kastanie_soil_moisture", "the plant's own sensors stay first");
+  assert.equal(p.lightId, "sensor.pflanze_1_sonnenlicht");
+  assert.deepEqual(plain(p.light), { level: 4, of: 5, state: "High" });
+  assert.equal(p.batteryId, "sensor.pflanze_1_batterie");
+  assert.equal(p.battery, 87);
+  // The options win, and so does a sensor of the plant's own device.
+  const manual = resolvePlant(build(), { entity: "plant.kastanie", light: "sensor.other_illuminance", battery: "sensor.other_battery" });
+  assert.equal(manual.lightId, "sensor.other_illuminance");
+  assert.equal(manual.batteryId, "sensor.other_battery");
+  const e = entities();
+  e["sensor.other_battery"].device_id = "plant";
+  e["sensor.other_illuminance"].device_id = "plant";
+  const own = resolvePlant(build(states(), e), { entity: "plant.kastanie" });
+  assert.equal(own.lightId, "sensor.other_illuminance");
+  assert.equal(own.batteryId, "sensor.other_battery");
+  // The temperature's source when the moisture has none.
+  const s = states();
+  delete s["sensor.kastanie_soil_moisture"].attributes.external_sensor;
+  assert.equal(resolvePlant(build(s), { entity: "plant.kastanie" }).lightId, "sensor.pflanze_1_sonnenlicht");
+  // A source that does not exist, has no device, or no attribute at all: nothing found, no error.
+  for (const src of ["sensor.missing", 42, null]) {
+    const t = states();
+    t["sensor.kastanie_soil_moisture"].attributes.external_sensor = src;
+    t["sensor.kastanie_temperature"].attributes.external_sensor = src;
+    const q = resolvePlant(build(t), { entity: "plant.kastanie" });
+    assert.equal(q.lightId, null, String(src));
+    assert.equal(q.batteryId, null, String(src));
+  }
+  const nodev = entities();
+  nodev["sensor.pflanze_1_bodenfeuchtigkeit"].device_id = null;
+  nodev["sensor.pflanze_1_temperatur"].device_id = null;
+  assert.equal(resolvePlant(build(states(), nodev), { entity: "plant.kastanie" }).lightId, null);
+  // A sensor already taken for another role is not picked again.
+  const taken = resolvePlant(build(), { entity: "plant.kastanie", moisture: "sensor.pflanze_1_sonnenlicht" });
+  assert.equal(taken.lightId, null);
+  // The card redraws when the source device's light changes.
+  const card = new api.PlantMiniCard();
+  card.setConfig({ entity: "plant.kastanie" });
+  const hass = build();
+  card.hass = hass;
+  const sig = card._signature();
+  hass.states["sensor.pflanze_1_sonnenlicht"] = level("Lowest");
+  assert.notEqual(card._signature(), sig);
+});
+
 test("the light is shown on the tile, in the mini card and in the detail", () => {
   const states = {
     "sensor.m": sensor(46, "moisture", "%"),
