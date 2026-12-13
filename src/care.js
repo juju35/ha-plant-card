@@ -161,6 +161,8 @@ export const resolvePlant = (hass, cfg = {}) => {
   const unit = (temperatureId && hass?.states?.[temperatureId]?.attributes?.unit_of_measurement) || hass?.config?.unit_system?.temperature || "°C";
   const tempC = rawTemp === null ? null : unit === "°F" ? ((rawTemp - 32) * 5) / 9 : rawTemp;
   const battery = batteryId ? num(hass?.states?.[batteryId]) : toNum(attr.battery);
+  const minBattery = readValue(hass, cfg.min_battery) ?? 20;
+  const lowBattery = battery !== null && battery < minBattery;
   // The light: its sensor, else the Plant integration's brightness (lux); its ideal range only when set (the
   // `min_light` / `max_light` options, the Plant Monitor's illuminance numbers): no default, the light varies by hour.
   const lightSt = lightId ? hass?.states?.[lightId] : null;
@@ -200,6 +202,8 @@ export const resolvePlant = (hass, cfg = {}) => {
     tempC,
     unit,
     battery,
+    lowBattery,
+    minBattery,
     ranges,
     problem: plantState?.state === "problem",
     available: moisture !== null || rawTemp !== null || light !== null || valid(plantState),
@@ -218,6 +222,7 @@ export const STATUS = {
   cold: { art: "cold", cls: "cold", rank: 3 },
   dark: { art: "ok", cls: "warn", rank: 2 },
   problem: { art: "ok", cls: "warn", rank: 2 },
+  battery: { art: "ok", cls: "warn", rank: 2 },
   ok: { art: "ok", cls: "ok", rank: 0 },
   no_data: { art: "ok", cls: "idle", rank: 1 },
 };
@@ -235,6 +240,7 @@ export const statusOf = (p) => {
   if (tc !== null && tc < minT) return "cold";
   if (p.dark) return "dark";
   if (p.problem) return "problem";
+  if (p.lowBattery) return "battery";
   return "ok";
 };
 
