@@ -59,7 +59,7 @@ The cards read standard Home Assistant entities: any integration exposing a soil
 | [Ecowitt](https://www.home-assistant.io/integrations/ecowitt/) | soil moisture and soil temperature sensors |
 | [Tuya](https://www.home-assistant.io/integrations/tuya/) | soil sensors |
 | [Plant](https://www.home-assistant.io/integrations/plant/) | the `plant` entity: its moisture and temperature readings and its problem state |
-| [Plant Monitor](https://github.com/Olen/homeassistant-plant) (custom) | the `plant` entity, the sensors of its device and its min/max threshold numbers |
+| [Plant Monitor](https://github.com/Olen/homeassistant-plant) (custom) | the `plant` entity, the sensors of its device and its min/max threshold numbers; the light and battery sensors of its sensors' source device (`external_sensor`) |
 
 ## Prerequisites
 
@@ -330,6 +330,7 @@ One animation per state of the drawing (the foliage sways on the mini card and i
 ## How it works
 
 - A plant is resolved from its options: a `plant` entity gives its readings (Plant) or its device (Plant Monitor), whose moisture, temperature and battery sensors are found by their device class and whose min/max threshold numbers set the ranges; a `device` works the same way; `moisture`, `temperature`, `battery` and `light` override what was found.
+- When the plant's device has no light or battery sensor (Plant Monitor keeps neither: it takes no light level sensor and has no battery), they are looked for on the source device of its sensors: the device of the entity named in the `external_sensor` attribute of the moisture sensor, then of the temperature sensor (a ZHA soil sensor, say). This is only a fallback: the `light` and `battery` options, then the sensors of the plant's own device, come first, and a sensor already used for another role is never taken again.
 - The plant type gives the drawing and the default ideal ranges; a variety recolors the plant or adds a variegation pattern to its leaves.
 - The drawing of a plant in a state is cached: Home Assistant's frequent updates redraw nothing that did not change, and the card redraws in place.
 - The detail asks Home Assistant for the last 24 hours of the moisture and temperature sensors (recorder history), cached for 5 minutes.

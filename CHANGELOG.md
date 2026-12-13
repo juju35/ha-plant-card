@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0 - 2026-12-13
+
+### Features
+- **Plant Monitor** (#17): when the plant's device has no light or battery sensor, they are found on the source device of its sensors — the device of the `external_sensor` of the moisture sensor, then of the temperature sensor (a ZHA Tuya SG502Z, say), with its illuminance or light level sensor. Only a fallback: the `light` and `battery` options and the plant's own device still come first; a sensor already used for another role is not taken again. The card also redraws when those source sensors change.
+
 ## 1.1.1 - 2026-12-13
 
 ### Fixes

@@ -57,6 +57,19 @@ const entitiesOfDevice = (hass, deviceId) => (deviceId ? devicesIndex(hass).get(
 const devClass = (hass, id) => hass?.states?.[id]?.attributes?.device_class;
 const pick = (list, test) => list.find(test)?.entity_id;
 
+// The devices behind sensors: each Plant Monitor sensor names its source in its `external_sensor` attribute (a ZHA
+// soil sensor, say), whose device may hold the light and battery sensors the plant's own device lacks. A source
+// that is no entity of the registry, or has no device, or is on the plant's own device, is skipped.
+export const sourceDevices = (hass, ids, own = null) => {
+  const out = [];
+  for (const id of ids) {
+    const src = id ? hass?.states?.[id]?.attributes?.external_sensor : null;
+    const dev = typeof src === "string" ? hass?.entities?.[src]?.device_id : null;
+    if (dev && dev !== own && !out.includes(dev)) out.push(dev);
+  }
+  return out;
+};
+
 // A light level sensor that is no illuminance one: an enum of levels (ZHA's `light_level` of the Tuya soil sensors:
 // Lowest, Low, Normal, High, Highest). Its translation key, else a light level name — never a bare "light" (a
 // backlight's mode, a light's effect).
@@ -65,8 +78,9 @@ const isLightLevel = (hass, e) =>
   (e.translation_key === "light_level" || /light_level|light_intensity|sunlight|sonnenlicht|luminosite|lichtstarke|lichtintensitat/.test(e.entity_id));
 
 // The sensors of a device: soil moisture, temperature, battery, light, and the Plant Monitor's threshold numbers.
-export const deviceRoles = (hass, deviceId) => {
-  const ents = entitiesOfDevice(hass, deviceId);
+// `skip`: entity ids already taken for another role, never picked again.
+export const deviceRoles = (hass, deviceId, skip = null) => {
+  const ents = entitiesOfDevice(hass, deviceId).filter((e) => !skip?.has(e.entity_id));
   const sensors = ents.filter((e) => domainOf(e.entity_id) === "sensor");
   const numbers = ents.filter((e) => ["number", "input_number"].includes(domainOf(e.entity_id)));
   const byId = (re) => (e) => re.test(e.entity_id);
@@ -126,8 +140,20 @@ export const resolvePlant = (hass, cfg = {}) => {
   const where = cfg.location === "outdoor" || cfg.location === "indoor" ? cfg.location : art?.where || "indoor";
   const moistureId = cfg.moisture || dev.moisture || null;
   const temperatureId = cfg.temperature || dev.temperature || null;
-  const batteryId = cfg.battery || dev.battery || null;
-  const lightId = cfg.light || dev.light || null;
+  let batteryId = cfg.battery || dev.battery || null;
+  let lightId = cfg.light || dev.light || null;
+  // No light or battery on the plant's device (Plant Monitor takes no light level sensor and has no battery): the
+  // device of the moisture's source sensor, then the temperature's, holds them. Only a fallback: the options and the
+  // plant's own device win.
+  if (!batteryId || !lightId) {
+    const sources = [moistureId, temperatureId].map((id) => hass?.states?.[id]?.attributes?.external_sensor);
+    const used = new Set([moistureId, temperatureId, batteryId, lightId, ...sources].filter((id) => typeof id === "string"));
+    for (const d of sourceDevices(hass, [moistureId, temperatureId], deviceId)) {
+      const src = deviceRoles(hass, d, used);
+      if (!lightId && src.light) used.add((lightId = src.light));
+      if (!batteryId && src.battery) used.add((batteryId = src.battery));
+    }
+  }
   // The Home Assistant Plant integration keeps the readings as attributes of its plant entity.
   const attr = plantState?.attributes || {};
   const moisture = moistureId ? num(hass?.states?.[moistureId]) : toNum(attr.moisture);
