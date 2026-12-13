@@ -4,7 +4,7 @@
 import { ICONS, plPlacePill } from "./core.js";
 import { clamp, esc, fmtNum, intlLocale, lang, svgIcon, t, toNum } from "./helpers.js";
 import { PlantArt } from "./plants.js";
-import { STATUS, devicesIndex, plantConfigs, resolvePlant, statusOf } from "./care.js";
+import { DAYLIGHT_ELEVATION, STATUS, devicesIndex, plantConfigs, resolvePlant, statusOf } from "./care.js";
 import { STYLE } from "./styles.js";
 import { rcMorph } from "./in-place-redraw.js";
 
@@ -174,14 +174,14 @@ export class PlantBase extends HTMLElement {
     if (!this._hass || !this._config) return "";
     const ids = [];
     for (const c of plantConfigs(this._hass, this._config)) {
-      for (const k of ["entity", "moisture", "temperature", "battery", "min_moisture", "max_moisture", "min_temperature", "max_temperature"]) if (typeof c[k] === "string") ids.push(c[k]);
+      for (const k of ["entity", "moisture", "temperature", "battery", "light", "min_moisture", "max_moisture", "min_temperature", "max_temperature", "min_light", "max_light"]) if (typeof c[k] === "string") ids.push(c[k]);
       if (c.device || c.entity) ids.push(`dev:${c.device || this._hass.entities?.[c.entity]?.device_id || ""}`);
     }
     const st = this._hass.states || {};
     const index = devicesIndex(this._hass);
     for (const id of ids.filter((i) => i.startsWith("dev:"))) for (const e of index.get(id.slice(4)) || []) ids.push(e.entity_id);
     // The minute too: "Updated 4 min ago" moves on with the next update of the house.
-    return JSON.stringify([this._night(), lang(this._hass, this._config), Math.floor(Date.now() / 60000), ids.map((i) => st[i]?.state + (st[i]?.attributes?.moisture ?? "") + (st[i]?.attributes?.temperature ?? ""))]);
+    return JSON.stringify([this._night(), this._hass.states?.["sun.sun"]?.attributes?.elevation >= DAYLIGHT_ELEVATION, lang(this._hass, this._config), Math.floor(Date.now() / 60000), ids.map((i) => st[i]?.state + (st[i]?.attributes?.moisture ?? "") + (st[i]?.attributes?.temperature ?? ""))]);
   }
 
   _fmtTemp(p) {
@@ -190,6 +190,42 @@ export class PlantBase extends HTMLElement {
 
   _fmtMoisture(p) {
     return p.moisture === null ? "—" : `${fmtNum(Math.round(p.moisture), 0, intlLocale(this._hass, this._config))} %`;
+  }
+
+  // The light: lux (12.4 klx from 1 000 lx), or an enum sensor's level in words (Home Assistant's translation).
+  _fmtLux(v) {
+    const loc = intlLocale(this._hass, this._config);
+    if (v >= 10000) return `${fmtNum(Math.round(v / 1000), 0, loc)} klx`;
+    if (v >= 1000) return `${fmtNum(Math.round(v / 100) / 10, 1, loc)} klx`;
+    return `${fmtNum(Math.round(v), 0, loc)} lx`;
+  }
+
+  _fmtLight(p) {
+    const l = p.light;
+    if (!l) return "—";
+    if (l.lux !== undefined) return this._fmtLux(l.lux);
+    const st = this._hass.states?.[p.lightId];
+    return (st && typeof this._hass.formatEntityState === "function" ? this._hass.formatEntityState(st) : "") || l.state;
+  }
+
+  _lightRange(p) {
+    const r = p.ranges.light;
+    if (!r) return "";
+    if (p.light?.level) {
+      const opts = this._hass.states?.[p.lightId]?.attributes?.options || [];
+      const name = (lvl) => (lvl == null ? null : this._levelName(p, opts[lvl - 1]) || String(lvl));
+      return r[0] != null && r[1] != null ? this._t("ideal", { min: name(r[0]), max: name(r[1]), unit: "" }).trim() : this._t(r[0] != null ? "light_min" : "light_max", { v: name(r[0] ?? r[1]) });
+    }
+    return r[0] != null && r[1] != null
+      ? this._t("ideal", { min: this._fmtLux(r[0]), max: this._fmtLux(r[1]), unit: "" }).trim()
+      : this._t(r[0] != null ? "light_min" : "light_max", { v: this._fmtLux(r[0] ?? r[1]) });
+  }
+
+  // An option of an enum light sensor in words: its translated state when Home Assistant has one.
+  _levelName(p, option) {
+    const st = this._hass.states?.[p.lightId];
+    if (!st || option == null) return option;
+    return typeof this._hass.formatEntityState === "function" ? this._hass.formatEntityState(st, option) : option;
   }
 
   _tempRange(p) {
@@ -202,7 +238,8 @@ export class PlantBase extends HTMLElement {
     const st = p.status;
     const hot = st === "hot" || st === "cold" || st === "frost";
     const water = st === "dry" || st === "very_dry" || st === "wet";
-    return `<span class="metrics"><span class="${hot ? "alert" : ""}">${svgIcon(ICONS.thermometer, "t-ico")}${esc(this._fmtTemp(p))}</span><span class="${water ? "alert" : ""}">${svgIcon(ICONS.water, "h-ico")}${esc(this._fmtMoisture(p))}</span></span>`;
+    const light = p.light ? `<span class="${st === "dark" ? "alert" : ""}">${svgIcon(ICONS.sun, "l-ico")}${esc(this._fmtLight(p))}</span>` : "";
+    return `<span class="metrics"><span class="${hot ? "alert" : ""}">${svgIcon(ICONS.thermometer, "t-ico")}${esc(this._fmtTemp(p))}</span><span class="${water ? "alert" : ""}">${svgIcon(ICONS.water, "h-ico")}${esc(this._fmtMoisture(p))}</span>${light}</span>`;
   }
 
   _bar(p) {
@@ -240,7 +277,7 @@ export class PlantBase extends HTMLElement {
   }
 
   async _loadHistory(p) {
-    const ids = [p.moistureId, p.temperatureId].filter(Boolean);
+    const ids = [p.moistureId, p.temperatureId, p.lightId].filter(Boolean);
     const key = ids.join(",");
     if (!key || !this._hass?.callWS) return;
     const cached = this._history.get(key);
@@ -257,12 +294,49 @@ export class PlantBase extends HTMLElement {
         no_attributes: true,
         significant_changes_only: false,
       });
-      this._history.set(key, { at: Date.now(), m: historyPoints(res?.[p.moistureId]), t: historyPoints(res?.[p.temperatureId]) });
+      this._history.set(key, { at: Date.now(), m: historyPoints(res?.[p.moistureId]), t: historyPoints(res?.[p.temperatureId]), l: this._lightPoints(p, res?.[p.lightId]) });
     } catch (_e) {
-      this._history.set(key, { at: Date.now(), m: [], t: [] });
+      this._history.set(key, { at: Date.now(), m: [], t: [], l: [] });
     }
     this._sig = null;
     this._render();
+  }
+
+  // The light's history on a 0-1 scale: lux on a log scale up to 100 klx, an enum sensor's level of its n levels.
+  _lightPoints(p, rows) {
+    if (!p.lightId || !Array.isArray(rows)) return [];
+    const options = this._hass.states?.[p.lightId]?.attributes?.options;
+    return rows
+      .map((r) => {
+        const t = r.lu !== undefined ? r.lu * 1000 : Date.parse(r.last_changed || r.last_updated || "");
+        const s = r.s ?? r.state;
+        if (Array.isArray(options) && options.length > 1) {
+          const i = options.indexOf(s);
+          return i < 0 ? null : [t, i / (options.length - 1)];
+        }
+        const v = Number(s);
+        return Number.isFinite(v) && v >= 0 ? [t, Math.min(1, Math.log10(v + 1) / 5)] : null;
+      })
+      .filter((x) => x && Number.isFinite(x[0]));
+  }
+
+  // The light's position on its scale (0-100 %): lux on a log scale up to 100 klx, a level among n.
+  _lightPos(p, v) {
+    if (v == null) return null;
+    if (p.light?.level) return clamp(((v - 1) / Math.max(1, p.light.of - 1)) * 100, 0, 100);
+    return clamp((Math.log10(v + 1) / 5) * 100, 0, 100);
+  }
+
+  _lightStat(p) {
+    if (!p.light) return "";
+    const r = p.ranges.light;
+    const v = p.light.level ?? p.light.lux;
+    const lo = r?.[0] != null ? this._lightPos(p, r[0]) : 0;
+    const hi = r?.[1] != null ? this._lightPos(p, r[1]) : 100;
+    const dark = p.status === "dark";
+    const rng = this._lightRange(p);
+    return `<div class="stat light ${dark ? STATUS.dark.cls : "ok"}"><div class="lbl">${esc(this._t("light"))}</div><div class="val ${dark ? "ink" : ""}">${esc(this._fmtLight(p))}</div>
+      <div class="bar">${r ? `<div class="band" style="left:${lo}%;width:${hi - lo}%"></div>` : ""}<div class="mark" style="left:${this._lightPos(p, v)}%"></div></div>${rng ? `<div class="rng">${esc(rng)}</div>` : ""}</div>`;
   }
 
   _gauge(p) {
@@ -291,21 +365,21 @@ export class PlantBase extends HTMLElement {
   }
 
   _chart(p) {
-    const h = this._history.get([p.moistureId, p.temperatureId].filter(Boolean).join(","));
+    const h = this._history.get([p.moistureId, p.temperatureId, p.lightId].filter(Boolean).join(","));
     const now = Date.now();
     let inner;
     if (!h || h.loading) inner = `<div class="none">…</div>`;
-    else if (h.m.length < 2 && h.t.length < 2) inner = `<div class="none">${esc(this._t("no_history"))}</div>`;
+    else if (h.m.length < 2 && h.t.length < 2 && (h.l || []).length < 2) inner = `<div class="none">${esc(this._t("no_history"))}</div>`;
     else {
       const [lo, hi] = p.ranges.moisture;
       const tv = h.t.map(([, v]) => v);
       const tlo = Math.min(...tv) - 2;
       const thi = Math.max(...tv) + 2;
       const band = `<rect class="c-band" x="0" y="${(66 - (hi / 100) * 62).toFixed(1)}" width="300" height="${(((hi - lo) / 100) * 62).toFixed(1)}"/>`;
-      inner = `<svg viewBox="0 0 300 70" preserveAspectRatio="none" aria-hidden="true">${band}<path class="c-m" d="${linePath(h.m, 0, 100, now)}"/><path class="c-t" d="${linePath(h.t, tlo, thi, now)}"/></svg>
+      inner = `<svg viewBox="0 0 300 70" preserveAspectRatio="none" aria-hidden="true">${band}<path class="c-m" d="${linePath(h.m, 0, 100, now)}"/><path class="c-t" d="${linePath(h.t, tlo, thi, now)}"/>${(h.l || []).length > 1 ? `<path class="c-l" d="${linePath(h.l, 0, 1, now)}"/>` : ""}</svg>
         <div class="ax"><span>${esc(this._t("h24_ago"))}</span><span>${esc(this._t("now"))}</span></div>`;
     }
-    return `<div class="chart"><div class="lg"><span>${esc(this._t("last_24h"))}</span><span><span class="m">— ${esc(this._t("moisture_short"))}</span> · <span class="tp">- - ${esc(this._t("temperature_short"))}</span></span></div>${inner}</div>`;
+    return `<div class="chart"><div class="lg"><span>${esc(this._t("last_24h"))}</span><span><span class="m">— ${esc(this._t("moisture_short"))}</span> · <span class="tp">- - ${esc(this._t("temperature_short"))}</span>${p.lightId ? ` · <span class="li">··· ${esc(this._t("light_short"))}</span>` : ""}</span></div>${inner}</div>`;
   }
 
   _facts(p) {
@@ -320,7 +394,7 @@ export class PlantBase extends HTMLElement {
     const s = STATUS[p.status];
     const sub = [p.room, this._t(p.where)].filter(Boolean).join(" · ");
     return `<div class="detail">${this._header({ out: p.where === "outdoor", title: p.name, sub, cls: s.cls, pill: this._stateText(p), blink: s.rank >= 5, big: `<div class="big sway">${artOf(p, p.status)}</div>`, btn })}
-      <div class="dbody"><div class="stats">${this._gauge(p)}${this._tempStat(p)}</div>${this._chart(p)}${this._facts(p)}</div></div>`;
+      <div class="dbody"><div class="stats">${this._gauge(p)}${this._tempStat(p)}${this._lightStat(p)}</div>${this._chart(p)}${this._facts(p)}</div></div>`;
   }
 
   _onOutside() {

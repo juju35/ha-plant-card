@@ -35,12 +35,12 @@ The cards work with any soil sensor — [Mi Flora / Xiaomi BLE](https://www.home
 - Two cards: the **Plant Card** (`custom:plant-card`), every plant as a tile, and the **Plant Mini Card** (`custom:plant-mini-card`), one plant
 - **79 illustrated plants** (37 indoor, 42 outdoor) and **104 varieties**: variegated leaves (Monstera Albo, Thai Constellation, Pothos Marble Queen, Philodendron Pink Princess, Pilea Mojito…), black, lime, silver or purple foliage, flower and fruit colors (white orchid, blue or pink hydrangea, Queen of Night tulip, Black Krim tomato…) — see [Plants and varieties](#plants-and-varieties)
 - The drawing follows the state: dry (drooping, faded foliage, cracked soil, a falling leaf), too wet (drops, soaked soil), too cold or frost (bluish foliage, frost on the rim, snowflakes), pot too hot (sun and heat waves); the soil probe's light takes the state's color
-- **Pot temperature and soil moisture** on each tile, with the ideal moisture range as a green band under the value
+- **Pot temperature and soil moisture** on each tile, with the ideal moisture range as a green band under the value; the **light** next to them when the sensor measures it (lux, or the level of a ZHA *light level* sensor such as the Tuya SG502Z)
 - Ideal ranges by kind of plant (succulent, tropical, humid, Mediterranean, edible, garden), read from the Plant Monitor's threshold numbers, or set per plant (`min_moisture`, `max_moisture`, `min_temperature`, `max_temperature`)
-- States, the worst first: **Very dry**, **Frost risk**, **Pot too hot**, **Needs water**, **Too wet**, **Too cold**, **Check the plant** (a problem reported by the Plant integration), **All good**; a pot temperature in °F is compared in °C
+- States, the worst first: **Very dry**, **Frost risk**, **Pot too hot**, **Needs water**, **Too wet**, **Too cold**, **Too dark** (below `min_light` while the sun is at least 15° high), **Check the plant** (a problem reported by the Plant integration), **All good**; a pot temperature in °F is compared in °C
 - Illustrated header (90 px): the plants on a shelf in front of a window (a garden when they all live outside), the title, a subtitle (*9 plants · 2 to watch*) and a status pill; night with a dark Home Assistant theme (`illustration_theme` forces day or night)
 - **Indoor / Outdoor** filter on the full card when it holds both
-- Tap a tile: the plant's **detail** in a popup at the top of the card — a moisture gauge with its ideal range, the pot temperature on its scale, the **last 24 hours** of both, the last update, the sensor's battery and the plant type; a click anywhere else closes it
+- Tap a tile: the plant's **detail** in a popup at the top of the card — a moisture gauge with its ideal range, the pot temperature on its scale, the light on a log scale (when measured), the **last 24 hours** of each, the last update, the sensor's battery and the plant type; a click anywhere else closes it
 - Mini card: the plant, its values and its state in the 90 px header; its detail button (top right) expands it into the detail, a click anywhere outside folds it back
 - With no `plants` listed, the full card shows every `plant` entity of Home Assistant; the plant type is guessed from the name (*Monstera du salon* is a monstera)
 - Visual editor for both cards (the list of plants of the full card is YAML only)
@@ -53,9 +53,9 @@ The cards read standard Home Assistant entities: any integration exposing a soil
 
 | Integration | What the card uses |
 |---|---|
-| [Xiaomi BLE](https://www.home-assistant.io/integrations/xiaomi_ble/) (Mi Flora, HHCC) | moisture, temperature, battery sensors of the device |
+| [Xiaomi BLE](https://www.home-assistant.io/integrations/xiaomi_ble/) (Mi Flora, HHCC) | moisture, temperature, light (lux), battery sensors of the device |
 | [ESPHome](https://www.home-assistant.io/integrations/esphome/) | capacitive soil sensors and temperature probes |
-| Zigbee — [ZHA](https://www.home-assistant.io/integrations/zha/), [Zigbee2MQTT](https://www.zigbee2mqtt.io/) | soil sensors (Tuya, Sonoff…) |
+| Zigbee — [ZHA](https://www.home-assistant.io/integrations/zha/), [Zigbee2MQTT](https://www.zigbee2mqtt.io/) | soil sensors (Tuya, Sonoff…), their illuminance or light level sensor |
 | [Ecowitt](https://www.home-assistant.io/integrations/ecowitt/) | soil moisture and soil temperature sensors |
 | [Tuya](https://www.home-assistant.io/integrations/tuya/) | soil sensors |
 | [Plant](https://www.home-assistant.io/integrations/plant/) | the `plant` entity: its moisture and temperature readings and its problem state |
@@ -189,8 +189,10 @@ Plant options (an item of `plants`, or the mini card itself):
 | `moisture` | found on the device | Soil moisture sensor (%) |
 | `temperature` | found on the device | Pot temperature sensor (°C or °F) |
 | `battery` | found on the device | Battery of the sensor (%) |
+| `light` | found on the device | Light sensor: an `illuminance` sensor (lx), or an enum sensor of levels (ZHA's `light_level`: Lowest … Highest), shown as its translated state |
 | `min_moisture`, `max_moisture` | by kind of plant | Ideal soil moisture (%): a number or an entity id (number, input_number, sensor) |
 | `min_temperature`, `max_temperature` | by kind of plant | Ideal pot temperature (°C): a number or an entity id |
+| `min_light`, `max_light` | the Plant Monitor's illuminance numbers, else none | Ideal light: lux (a number or an entity id), or for a level sensor a level (`3`) or one of its states (`Normal`). With a minimum, the plant is **Too dark** below it in daylight (sun at least 15° high); no default, as the light varies through the day |
 | `pot` | the plant type's | The pot: `ceramic`, `white`, `concrete`, `terracotta`, `sage`, `bowl`, `planter` or `tray` |
 
 ### Default ideal ranges
@@ -322,11 +324,12 @@ One animation per state of the drawing (the foliage sways on the mini card and i
 | <img src="https://raw.githubusercontent.com/juju35/ha-plant-card/main/screenshots/mini-card.png" alt="mini card" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-plant-card/main/screenshots/mini-card-dark.png" alt="mini card, dark" width="380"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-plant-card/main/screenshots/mini-card-dry.png" alt="mini card, dry" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-plant-card/main/screenshots/mini-card-dry-dark.png" alt="mini card, dry, dark" width="380"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-plant-card/main/screenshots/mini-card-cold-light.png" alt="mini card, frost" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-plant-card/main/screenshots/mini-card-cold.png" alt="mini card, frost, dark" width="380"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-plant-card/main/screenshots/mini-card-shade.png" alt="mini card, too dark (light level sensor)" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-plant-card/main/screenshots/mini-card-shade-dark.png" alt="mini card, too dark, dark" width="380"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-plant-card/main/screenshots/mini-card-zoom.png" alt="mini card expanded" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-plant-card/main/screenshots/mini-card-zoom-dark.png" alt="mini card expanded, dark" width="400"> |
 
 ## How it works
 
-- A plant is resolved from its options: a `plant` entity gives its readings (Plant) or its device (Plant Monitor), whose moisture, temperature and battery sensors are found by their device class and whose min/max threshold numbers set the ranges; a `device` works the same way; `moisture`, `temperature` and `battery` override what was found.
+- A plant is resolved from its options: a `plant` entity gives its readings (Plant) or its device (Plant Monitor), whose moisture, temperature and battery sensors are found by their device class and whose min/max threshold numbers set the ranges; a `device` works the same way; `moisture`, `temperature`, `battery` and `light` override what was found.
 - The plant type gives the drawing and the default ideal ranges; a variety recolors the plant or adds a variegation pattern to its leaves.
 - The drawing of a plant in a state is cached: Home Assistant's frequent updates redraw nothing that did not change, and the card redraws in place.
 - The detail asks Home Assistant for the last 24 hours of the moisture and temperature sensors (recorder history), cached for 5 minutes.
