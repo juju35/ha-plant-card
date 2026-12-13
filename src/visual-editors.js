@@ -138,7 +138,7 @@ export class PlantMiniCardEditor extends PlantEditorBase {
           {
             type: "grid",
             name: "",
-            schema: ["min_moisture", "max_moisture", "min_temperature", "max_temperature", "min_light", "max_light"].map((name) => ({ name, selector: { number: { mode: "box", step: "any" } } })),
+            schema: ["min_moisture", "max_moisture", "min_temperature", "max_temperature", "min_light", "max_light", "min_battery"].map((name) => ({ name, selector: { number: { mode: "box", step: "any" } } })),
           },
         ],
       },

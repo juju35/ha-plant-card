@@ -174,7 +174,7 @@ export class PlantBase extends HTMLElement {
     if (!this._hass || !this._config) return "";
     const ids = [];
     for (const c of plantConfigs(this._hass, this._config)) {
-      for (const k of ["entity", "moisture", "temperature", "battery", "light", "min_moisture", "max_moisture", "min_temperature", "max_temperature", "min_light", "max_light"]) if (typeof c[k] === "string") ids.push(c[k]);
+      for (const k of ["entity", "moisture", "temperature", "battery", "light", "min_moisture", "max_moisture", "min_temperature", "max_temperature", "min_light", "max_light", "min_battery"]) if (typeof c[k] === "string") ids.push(c[k]);
       if (c.device || c.entity) ids.push(`dev:${c.device || this._hass.entities?.[c.entity]?.device_id || ""}`);
     }
     const st = this._hass.states || {};
@@ -241,13 +241,20 @@ export class PlantBase extends HTMLElement {
     const hot = st === "hot" || st === "cold" || st === "frost";
     const water = st === "dry" || st === "very_dry" || st === "wet";
     const light = p.light ? `<span class="${st === "dark" ? "alert" : ""}">${svgIcon(ICONS.sun, "l-ico")}${esc(this._fmtLight(p))}</span>` : "";
-    return `<span class="metrics"><span class="${hot ? "alert" : ""}">${svgIcon(ICONS.thermometer, "t-ico")}${esc(this._fmtTemp(p))}</span><span class="${water ? "alert" : ""}">${svgIcon(ICONS.water, "h-ico")}${esc(this._fmtMoisture(p))}</span>${light}</span>`;
+    const bat = p.lowBattery ? `<span class="bat">${svgIcon(ICONS.batteryAlert, "b-ico")}${Math.round(p.battery)} %</span>` : "";
+    return `<span class="metrics"><span class="${hot ? "alert" : ""}">${svgIcon(ICONS.thermometer, "t-ico")}${esc(this._fmtTemp(p))}</span><span class="${water ? "alert" : ""}">${svgIcon(ICONS.water, "h-ico")}${esc(this._fmtMoisture(p))}</span>${light}${bat}</span>`;
+  }
+
+  // The moisture gauge and bar take the status color only for a watering status (dry, too wet): a cold pot, too
+  // little light or a low battery says nothing about the moisture (#19).
+  _waterCls(p) {
+    return p.status === "very_dry" || p.status === "dry" || p.status === "wet" ? STATUS[p.status].cls : "ok";
   }
 
   _bar(p) {
     const [lo, hi] = p.ranges.moisture;
     const m = p.moisture === null ? null : clamp(p.moisture, 0, 100);
-    return `<span class="bar" aria-hidden="true"><span class="band" style="left:${clamp(lo, 0, 100)}%;width:${clamp(hi - lo, 0, 100)}%"></span>${m === null ? "" : `<span class="mark" style="left:${m}%"></span>`}</span>`;
+    return `<span class="bar ${this._waterCls(p)}" aria-hidden="true"><span class="band" style="left:${clamp(lo, 0, 100)}%;width:${clamp(hi - lo, 0, 100)}%"></span>${m === null ? "" : `<span class="mark" style="left:${m}%"></span>`}</span>`;
   }
 
   // The 90 px header: the scene, the title block, the status pill and the round button of the top right corner.
@@ -349,7 +356,7 @@ export class PlantBase extends HTMLElement {
     };
     const val = p.moisture;
     const loc = intlLocale(this._hass, this._config);
-    return `<div class="stat gauge ${STATUS[p.status].cls}"><div class="lbl">${esc(this._t("moisture"))}</div>
+    return `<div class="stat gauge ${this._waterCls(p)}"><div class="lbl">${esc(this._t("moisture"))}</div>
       <svg viewBox="0 0 180 96" role="img" aria-label="${esc(`${this._t("moisture")} ${this._fmtMoisture(p)}`)}"><path class="g-track" d="M20 86A70 70 0 0 1 160 86"/><path class="g-band" d="M${pt(lo)}A70 70 0 0 1 ${pt(hi)}"/>${
         val === null ? "" : `<path class="g-val" d="M20 86A70 70 0 0 1 ${pt(val)}"/><circle class="g-dot" r="6" cx="${pt(val).split(" ")[0]}" cy="${pt(val).split(" ")[1]}"/>`
       }<text x="90" y="74" text-anchor="middle" font-size="24" font-weight="700">${esc(this._fmtMoisture(p))}</text><text class="g-sub" x="90" y="90" text-anchor="middle" font-size="10">${esc(this._t("ideal", { min: fmtNum(lo, 0, loc), max: fmtNum(hi, 0, loc), unit: "%" }))}</text></svg></div>`;
@@ -386,10 +393,10 @@ export class PlantBase extends HTMLElement {
 
   _facts(p) {
     const facts = [[this._t("updated"), this._ago(p.updated)]];
-    if (p.battery !== null) facts.push([this._t("battery"), `${Math.round(p.battery)} %`]);
+    if (p.battery !== null) facts.push([this._t("battery"), `${Math.round(p.battery)} %`, p.lowBattery]);
     const v = varietyLabel(this._hass, this._config, p);
     facts.push([this._t("plant_type"), v ? `${plantLabel(this._hass, this._config, p.key)} · ${v}` : plantLabel(this._hass, this._config, p.key)]);
-    return `<div class="facts">${facts.map(([l, v]) => `<div class="fact"><div class="lbl">${esc(l)}</div><div class="v">${esc(v)}</div></div>`).join("")}</div>`;
+    return `<div class="facts">${facts.map(([l, v, low]) => `<div class="fact ${low ? "low" : ""}"><div class="lbl">${esc(l)}</div><div class="v">${low ? svgIcon(ICONS.batteryAlert, "b-ico") : ""}${esc(v)}</div></div>`).join("")}</div>`;
   }
 
   _detail(p, btn) {

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0 - 2026-12-13
+
+### Features
+- A low sensor battery is flagged (#19): under `min_battery` (20 % by default, a number or an entity id) the plant reads **Battery low** after its own needs, counts in the overview's plants to watch, shows the battery and its level in orange among the tile's measures, and the detail's battery in orange. `min_battery` is in the visual editor with the other thresholds.
+
+### Fixes
+- The moisture gauge and the tiles' moisture bar take the status color only for a watering status (dry, too wet): a plant too dark, too cold or with a low battery no longer colors its moisture.
+
 ## 1.2.0 - 2026-12-13
 
 ### Features

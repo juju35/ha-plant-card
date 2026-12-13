@@ -4,10 +4,10 @@ export const NOW = new Date("2026-06-12T15:30:00");
 const plant = (id, name, type, room, moisture, temperature, extra = {}) => ({ id, name, type, room, moisture, temperature, ...extra });
 const PLANTS = [
   plant("monstera", "Monstera", "monstera", "Living room", 46, 21.4, { battery: 82, lux: 4200, min_light: 1500 }),
-  plant("calathea", "Calathea", "calathea", "Office", 14, 22.1, { battery: 64 }),
+  plant("calathea", "Calathea", "calathea", "Office", 14, 22.1, { battery: 9 }),
   plant("fiddle_leaf", "Fiddle-leaf fig", "ficus-lyrata", "Living room", 82, 20.8),
   plant("rubber", "Rubber plant", "ficus-elastica", "By the radiator", 41, 34.5, { variety: "tineke" }),
-  plant("orchid", "Orchid", "orchidee", "Bathroom", 52, 23.0, { variety: "blanche" }),
+  plant("orchid", "Orchid", "orchidee", "Bathroom", 52, 23.0, { variety: "blanche", battery: 12 }),
   // A ZHA light level sensor (Tuya SG502Z) under its minimum in daylight: too dark (#14).
   plant("pilea", "Pilea Mojito", "pilea", "Kitchen", 35, 21.9, { variety: "mojito", level: "Lowest", min_light: "Normal" }),
   plant("olive", "Olive tree", "olivier", "Terrace", 40, -1.5, { location: "outdoor" }),

@@ -37,10 +37,10 @@ The cards work with any soil sensor — [Mi Flora / Xiaomi BLE](https://www.home
 - The drawing follows the state: dry (drooping, faded foliage, cracked soil, a falling leaf), too wet (drops, soaked soil), too cold or frost (bluish foliage, frost on the rim, snowflakes), pot too hot (sun and heat waves); the soil probe's light takes the state's color
 - **Pot temperature and soil moisture** on each tile, with the ideal moisture range as a green band under the value; the **light** next to them when the sensor measures it (lux, or the level of a ZHA *light level* sensor such as the Tuya SG502Z)
 - Ideal ranges by kind of plant (succulent, tropical, humid, Mediterranean, edible, garden), read from the Plant Monitor's threshold numbers, or set per plant (`min_moisture`, `max_moisture`, `min_temperature`, `max_temperature`)
-- States, the worst first: **Very dry**, **Frost risk**, **Pot too hot**, **Needs water**, **Too wet**, **Too cold**, **Too dark** (below `min_light` while the sun is at least 15° high), **Check the plant** (a problem reported by the Plant integration), **All good**; a pot temperature in °F is compared in °C
+- States, the worst first: **Very dry**, **Frost risk**, **Pot too hot**, **Needs water**, **Too wet**, **Too cold**, **Too dark** (below `min_light` while the sun is at least 15° high), **Check the plant** (a problem reported by the Plant integration), **Battery low** (the sensor's battery under `min_battery`, 20 % by default), **All good**; a pot temperature in °F is compared in °C
 - Illustrated header (90 px): the plants on a shelf in front of a window (a garden when they all live outside), the title, a subtitle (*9 plants · 2 to watch*) and a status pill; night with a dark Home Assistant theme (`illustration_theme` forces day or night)
 - **Indoor / Outdoor** filter on the full card when it holds both
-- Tap a tile: the plant's **detail** in a popup at the top of the card — a moisture gauge with its ideal range, the pot temperature on its scale, the light on a log scale (when measured), the **last 24 hours** of each, the last update, the sensor's battery and the plant type; a click anywhere else closes it
+- Tap a tile: the plant's **detail** in a popup at the top of the card — a moisture gauge with its ideal range, the pot temperature on its scale, the light on a log scale (when measured), the **last 24 hours** of each, the last update, the sensor's battery (in orange when low) and the plant type; a click anywhere else closes it
 - Mini card: the plant, its values and its state in the 90 px header; its detail button (top right) expands it into the detail, a click anywhere outside folds it back
 - With no `plants` listed, the full card shows every `plant` entity of Home Assistant; the plant type is guessed from the name (*Monstera du salon* is a monstera)
 - Visual editor for both cards (the list of plants of the full card is YAML only)
@@ -193,6 +193,7 @@ Plant options (an item of `plants`, or the mini card itself):
 | `min_moisture`, `max_moisture` | by kind of plant | Ideal soil moisture (%): a number or an entity id (number, input_number, sensor) |
 | `min_temperature`, `max_temperature` | by kind of plant | Ideal pot temperature (°C): a number or an entity id |
 | `min_light`, `max_light` | the Plant Monitor's illuminance numbers, else none | Ideal light: lux (a number or an entity id), or for a level sensor a level (`3`) or one of its states (`Normal`). With a minimum, the plant is **Too dark** below it in daylight (sun at least 15° high, from Home Assistant's `sun.sun`: without the Sun integration, never too dark); no default, as the light varies through the day |
+| `min_battery` | `20` | Battery level of the sensor (%, a number or an entity id) under which the plant reads **Battery low** (after its own needs, counted in the overview's plants to watch) and the battery and its level show in orange among the tile's measures |
 | `pot` | the plant type's | The pot: `ceramic`, `white`, `concrete`, `terracotta`, `sage`, `bowl`, `planter` or `tray` |
 
 ### Default ideal ranges

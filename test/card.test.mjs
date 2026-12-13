@@ -384,3 +384,56 @@ test("a device's enum sensor named only 'light' (a backlight's mode) is not take
   const entities = Object.fromEntries(Object.keys(states).map((id) => [id, { entity_id: id, device_id: "dev3" }]));
   assert.equal(resolvePlant(hassOf(states, { entities }), { device: "dev3" }).lightId, null);
 });
+
+test("a low sensor battery (#19): its own status after the plant's needs, an orange chip, counted in the overview", () => {
+  const states = { "sensor.m": sensor(46, "moisture", "%"), "sensor.dry": sensor(8, "moisture", "%"), "sensor.b": sensor(12, "battery", "%"), "sensor.b2": sensor(64, "battery", "%"), "number.min_b": { state: "70", attributes: {} } };
+  const hass = hassOf(states);
+  const plant = (extra) => resolvePlant(hass, { plant_type: "monstera", moisture: "sensor.m", battery: "sensor.b", ...extra });
+  assert.equal(plant().lowBattery, true, "20 % by default");
+  assert.equal(statusOf(plant()), "battery");
+  assert.equal(statusOf(plant({ min_battery: 10 })), "ok", "a lower threshold");
+  assert.equal(statusOf(resolvePlant(hass, { plant_type: "monstera", moisture: "sensor.m", battery: "sensor.b2", min_battery: "number.min_b" })), "battery", "an entity threshold");
+  assert.equal(statusOf(resolvePlant(hass, { plant_type: "monstera", moisture: "sensor.m" })), "ok", "no battery: no warning");
+  // A need of the plant comes first; the chip still shows the battery.
+  const dry = new api.PlantMiniCard();
+  dry.setConfig({ name: "D", plant_type: "monstera", moisture: "sensor.dry", battery: "sensor.b" });
+  dry.hass = hass;
+  assert.doesNotMatch(dry.shadowRoot.innerHTML, /Battery low/);
+  assert.match(dry.shadowRoot.innerHTML, /class="bat"[\s\S]*12 %/);
+  // A plant that is fine with a low battery: the status, the chip, a moisture bar left in the ok color.
+  const mini = new api.PlantMiniCard();
+  mini.setConfig({ name: "M", plant_type: "monstera", moisture: "sensor.m", battery: "sensor.b" });
+  mini.hass = hass;
+  assert.match(mini.shadowRoot.innerHTML, /Battery low/);
+  assert.match(mini.shadowRoot.innerHTML, /class="bat"/);
+  mini._onClick({ composedPath: () => [{ dataset: { zoom: "" } }] });
+  assert.match(mini.shadowRoot.innerHTML, /class="stat gauge ok"/, "the gauge keeps the ok color");
+  assert.match(mini.shadowRoot.innerHTML, /class="fact low"/);
+  // Over the threshold: no chip.
+  const fine = new api.PlantMiniCard();
+  fine.setConfig({ name: "F", plant_type: "monstera", moisture: "sensor.m", battery: "sensor.b2" });
+  fine.hass = hass;
+  assert.doesNotMatch(fine.shadowRoot.innerHTML, /class="bat"/);
+  // The overview counts it among the plants to watch.
+  const full = new api.PlantCard();
+  full.setConfig({ plants: [{ name: "A", plant_type: "monstera", moisture: "sensor.m", battery: "sensor.b" }, { name: "B", plant_type: "monstera", moisture: "sensor.m", battery: "sensor.b2" }] });
+  full.hass = hass;
+  assert.match(full.shadowRoot.innerHTML, /1 to watch/);
+});
+
+test("the moisture gauge takes the status color only for a watering status (#19)", () => {
+  const states = { "sensor.m": sensor(46, "moisture", "%"), "sensor.l": sensor(100, "illuminance", "lx"), "sun.sun": { state: "above_horizon", attributes: { elevation: 40 } } };
+  const card = new api.PlantMiniCard();
+  card.setConfig({ name: "M", plant_type: "monstera", moisture: "sensor.m", light: "sensor.l", min_light: 1500 });
+  card.hass = hassOf(states);
+  assert.match(card.shadowRoot.innerHTML, /Too dark/);
+  card._onClick({ composedPath: () => [{ dataset: { zoom: "" } }] });
+  assert.match(card.shadowRoot.innerHTML, /class="stat gauge ok"/);
+  // The tiles' moisture bar: ok while too dark, the status color while dry.
+  const full = new api.PlantCard();
+  full.setConfig({ plants: [{ name: "A", plant_type: "monstera", moisture: "sensor.m", light: "sensor.l", min_light: 1500 }, { name: "B", plant_type: "monstera", moisture: "sensor.m", min_moisture: 60 }] });
+  full.hass = hassOf(states);
+  const bars = [...full.shadowRoot.innerHTML.matchAll(/class="bar ([a-z ]+)"/g)].map((m) => m[1]);
+  assert.ok(bars.includes("ok"), "the too dark plant's bar");
+  assert.ok(bars.some((c) => c === "warn" || c === "crit"), "the dry plant's bar");
+});

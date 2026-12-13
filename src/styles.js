@@ -101,6 +101,7 @@ export const STYLE = `
   .metrics .icon { width: 14px; height: 14px; }
   .t-ico { fill: var(--secondary-text-color); } .h-ico { fill: #3b82f6; } .l-ico { fill: #e0a800; }
   .metrics .alert .icon { fill: var(--c); }
+  .metrics .bat { color: var(--pl-warn); }
   .bar { display: block; position: relative; height: 5px; border-radius: 3px; background: var(--pl-track); margin-top: 4px; }
   .bar .band { display: block; position: absolute; top: 0; bottom: 0; border-radius: 3px; background: color-mix(in srgb, var(--pl-ok) 38%, transparent); }
   .bar .mark { display: block; position: absolute; top: -2px; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: var(--c);
@@ -175,6 +176,8 @@ export const STYLE = `
   .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
   .fact { padding: 8px 10px; border-radius: 10px; background: var(--pl-tile); min-width: 0; }
   .fact .lbl { font-size: 10px; color: var(--secondary-text-color); }
+  .fact.low .v { color: var(--pl-warn); display: flex; align-items: center; gap: 3px; }
+  .b-ico { fill: var(--pl-warn); width: 14px; height: 14px; flex: none; }
   .fact .v { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   /* Mini card: the header alone (the plant, its values, its state), expanded into the detail */
