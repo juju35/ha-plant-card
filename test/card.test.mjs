@@ -437,3 +437,18 @@ test("the moisture gauge takes the status color only for a watering status (#19)
   assert.ok(bars.includes("ok"), "the too dark plant's bar");
   assert.ok(bars.some((c) => c === "warn" || c === "crit"), "the dry plant's bar");
 });
+
+test("Plant Monitor registry keys take priority over English ids on the same device", () => {
+  const entities = [
+    { entity_id: "number.old_max_soil_moisture", device_id: "a" },
+    { entity_id: "number.max_bodenfeuchtigkeit", device_id: "a", translation_key: "max_moisture" },
+    { entity_id: "number.min_temperatur", device_id: "a", translation_key: "min_temperature" },
+    { entity_id: "number.max_licht", device_id: "a", translation_key: "max_illuminance" },
+    { entity_id: "input_number.min_moisture", device_id: "a" },
+  ];
+  const roles = api.deviceRoles({ entities }, "a");
+  assert.equal(roles.max_moisture, entities[1].entity_id);
+  assert.equal(roles.min_temperature, entities[2].entity_id);
+  assert.equal(roles.max_light, entities[3].entity_id);
+  assert.equal(roles.min_moisture, entities[4].entity_id);
+});

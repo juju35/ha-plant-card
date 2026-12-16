@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1 - 2026-12-16
+
+### Fixes
+- Plant Monitor moisture, temperature and light thresholds now work with translated entity IDs. English IDs remain a fallback (#21).
+
 ## 1.3.0 - 2026-12-13
 
 ### Features
