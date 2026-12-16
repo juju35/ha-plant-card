@@ -83,18 +83,19 @@ export const deviceRoles = (hass, deviceId, skip = null) => {
   const ents = entitiesOfDevice(hass, deviceId).filter((e) => !skip?.has(e.entity_id));
   const sensors = ents.filter((e) => domainOf(e.entity_id) === "sensor");
   const numbers = ents.filter((e) => ["number", "input_number"].includes(domainOf(e.entity_id)));
+  const threshold = (key, re) => pick(numbers, (e) => e.translation_key === key) || pick(numbers, byId(re));
   const byId = (re) => (e) => re.test(e.entity_id);
   return {
     moisture: pick(sensors, (e) => devClass(hass, e.entity_id) === "moisture") || pick(sensors, byId(/moisture/)),
     temperature: pick(sensors, (e) => devClass(hass, e.entity_id) === "temperature") || pick(sensors, byId(/temperature/)),
     battery: pick(sensors, (e) => devClass(hass, e.entity_id) === "battery") || pick(sensors, byId(/battery/)),
     light: pick(sensors, (e) => devClass(hass, e.entity_id) === "illuminance") || pick(sensors, (e) => isLightLevel(hass, e)),
-    min_light: pick(numbers, byId(/min.*(illuminance|light)/)),
-    max_light: pick(numbers, byId(/max.*(illuminance|light)/)),
-    min_moisture: pick(numbers, byId(/min.*moisture/)),
-    max_moisture: pick(numbers, byId(/max.*moisture/)),
-    min_temperature: pick(numbers, byId(/min.*temperature/)),
-    max_temperature: pick(numbers, byId(/max.*temperature/)),
+    min_light: threshold("min_illuminance", /min.*(illuminance|light)/),
+    max_light: threshold("max_illuminance", /max.*(illuminance|light)/),
+    min_moisture: threshold("min_moisture", /min.*moisture/),
+    max_moisture: threshold("max_moisture", /max.*moisture/),
+    min_temperature: threshold("min_temperature", /min.*temperature/),
+    max_temperature: threshold("max_temperature", /max.*temperature/),
   };
 };
 
