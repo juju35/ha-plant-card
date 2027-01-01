@@ -61,6 +61,7 @@ export default {
   max_light: "Освещённость макс. (lx)",
   min_battery: "Батарея мин. (%)",
   zoom: "Кнопка подробностей",
+  animations: "Анимации",
   illustration_theme: "Тема иллюстрации",
   theme_auto: "Как в теме",
   theme_day: "День",

@@ -61,6 +61,7 @@ export default {
   max_light: "Φως μέγ. (lx)",
   min_battery: "Μπαταρία ελάχ. (%)",
   zoom: "Κουμπί λεπτομερειών",
+  animations: "Κινούμενα σχέδια",
   illustration_theme: "Θέμα εικονογράφησης",
   theme_auto: "Όπως το θέμα",
   theme_day: "Ημέρα",

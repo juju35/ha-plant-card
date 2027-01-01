@@ -61,6 +61,7 @@ export default {
   max_light: "Licht max (lx)",
   min_battery: "Batterij min (%)",
   zoom: "Detailknop",
+  animations: "Animaties",
   illustration_theme: "Thema van de illustratie",
   theme_auto: "Thema volgen",
   theme_day: "Dag",

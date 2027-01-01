@@ -176,6 +176,7 @@ Card options:
 | `show_filter` | full | `true` | The indoor / outdoor filter (shown when the card holds both) |
 | `zoom` | mini | `true` | The detail button of the top right corner |
 | `illustration_theme` | both | `auto` | `day` or `night` forces the scene, `auto` follows the theme |
+| `animations` | both | `true` | The animations and the transitions: `false` stops everything that moves in this card, as the reduced motion setting of the system does for all of them |
 | `language` | both | Home Assistant's | Language of the card (see [Translations](#translations)) |
 
 Plant options (an item of `plants`, or the mini card itself):

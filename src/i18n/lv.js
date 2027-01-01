@@ -61,6 +61,7 @@ export default {
   max_light: "Gaisma maks. (lx)",
   min_battery: "Akumulators min. (%)",
   zoom: "Detaļu poga",
+  animations: "Animācijas",
   illustration_theme: "Ilustrācijas tēma",
   theme_auto: "Sekot tēmai",
   theme_day: "Diena",
