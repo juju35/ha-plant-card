@@ -61,6 +61,7 @@ export default {
   max_light: "Svetlost maks. (lx)",
   min_battery: "Baterija min. (%)",
   zoom: "Dugme za detalje",
+  animations: "Animacije",
   illustration_theme: "Tema ilustracije",
   theme_auto: "Prati temu",
   theme_day: "Dan",

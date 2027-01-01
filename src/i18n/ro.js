@@ -61,6 +61,7 @@ export default {
   max_light: "Lumină max. (lx)",
   min_battery: "Baterie min. (%)",
   zoom: "Buton detalii",
+  animations: "Animații",
   illustration_theme: "Tema ilustrației",
   theme_auto: "Urmează tema",
   theme_day: "Zi",

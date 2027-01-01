@@ -61,6 +61,7 @@ export default {
   max_light: "Fény max. (lx)",
   min_battery: "Akkumulátor min. (%)",
   zoom: "Részletek gomb",
+  animations: "Animációk",
   illustration_theme: "Illusztráció témája",
   theme_auto: "Téma szerint",
   theme_day: "Nappal",

@@ -28,6 +28,7 @@ export class PlantEditorBase extends HTMLElement {
     const tr = (k) => this._tr(k);
     return [
       { name: "illustration_theme", selector: { select: { mode: "dropdown", options: ["auto", "day", "night"].map((v) => ({ value: v, label: tr(`theme_${v}`) })) } } },
+      { name: "animations", selector: { boolean: {} } },
       {
         name: "language",
         selector: { select: { mode: "dropdown", options: [{ value: "", label: tr("lang_auto") }, ...LANGUAGES.map(([value, label]) => ({ value, label }))] } },
@@ -42,7 +43,7 @@ export class PlantEditorBase extends HTMLElement {
       this._form.addEventListener("value-changed", (ev) => {
         ev.stopPropagation();
         const config = { ...ev.detail.value };
-        const defaults = { illustration_theme: "auto", ...this.constructor.defaults() };
+        const defaults = { illustration_theme: "auto", animations: true, ...this.constructor.defaults() };
         delete config.plants_info;
         for (const [k, v] of Object.entries(config)) {
           // Keep the YAML minimal: drop empty values and options left at their default.
@@ -58,7 +59,7 @@ export class PlantEditorBase extends HTMLElement {
     this._form.hass = this._hass;
     if (this._dataFor !== this._config) {
       this._dataFor = this._config;
-      this._form.data = { illustration_theme: "auto", ...this.constructor.defaults(), ...this._config };
+      this._form.data = { illustration_theme: "auto", animations: true, ...this.constructor.defaults(), ...this._config };
     }
     // The schema carries translated labels: it is set again when they change too, e.g. once the language's translations
     // have loaded after a first render in English, with new label functions so that the field names follow.

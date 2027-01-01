@@ -61,6 +61,7 @@ export default {
   max_light: "Svetlo max. (lx)",
   min_battery: "Batéria min. (%)",
   zoom: "Tlačidlo detailu",
+  animations: "Animácie",
   illustration_theme: "Téma ilustrácie",
   theme_auto: "Podľa témy",
   theme_day: "Deň",
